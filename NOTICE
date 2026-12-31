@@ -1,0 +1,16 @@
+IBKey is free software under the GNU General Public License, version 2 or
+(at your option) any later version. See LICENSE.
+
+The typing engine in core/ibkey-core is a Rust port, made in December 2026, of
+code from fcitx5-unikey (https://github.com/fcitx/fcitx5-unikey):
+
+- ukengine, inputproc, vnlexi and data tables
+  Copyright 1998-2005 Pham Kim Long, UniKey (LGPL-2.0-or-later and
+  GPL-2.0-or-later)
+- preedit handling and test data
+  Copyright 2012-2021 CSSlayer (GPL-2.0-or-later)
+
+Changes: rewritten in Rust; limited to Telex and Simple Telex with Unicode
+output; macros, key maps, legacy charsets and key restoring were removed.
+
+IBKey is an independent project, not affiliated with UniKey or fcitx.

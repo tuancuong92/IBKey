@@ -1,0 +1,13 @@
+[package]
+name = "ibkey-ffi"
+description = "C interface of ibkey-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+ibkey-core = { path = "../ibkey-core" }

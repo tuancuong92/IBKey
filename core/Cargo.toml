@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["ibkey-core", "ibkey-ffi"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-or-later"
+publish = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+# The behaviour test replays hundreds of thousands of sequences.
+[profile.test]
+opt-level = 2
