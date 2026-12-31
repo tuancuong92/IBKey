@@ -26,6 +26,11 @@ final class InputController: IMKInputController {
                 composer.finish(target)
                 return false
             }
+            // Before the composer, which ignores everything in EN mode.
+            if composer.isToggleKey(event) {
+                if !event.isARepeat { toggle(target) }
+                return true
+            }
             return composer.keyDown(event, target: target)
         case .flagsChanged:
             if composer.flagsChanged(event.modifierFlags) { toggle(target) }
@@ -52,7 +57,7 @@ final class InputController: IMKInputController {
 
     private func useMode(of client: IMKTextInput) {
         app = app ?? client.bundleIdentifier()
-        Settings.shared.currentApp = app
+        Settings.shared.activate(app: app)
     }
 
     private func toggle(_ target: ClientTarget) {
@@ -88,8 +93,9 @@ private struct ClientTarget: TextTarget {
         // The thin underline of the system input methods.
         let style = controller.mark(
             forStyle: kTSMHiliteConvertedText, at: NSRange(location: NSNotFound, length: 0))
-        let marked = NSAttributedString(
-            string: text, attributes: style as? [NSAttributedString.Key: Any])
+        let marked = markedText(
+            text, style: style as? [NSAttributedString.Key: Any],
+            underline: Settings.shared.underline)
         client.setMarkedText(
             marked, selectionRange: NSRange(location: marked.length, length: 0),
             replacementRange: Self.noReplacement)

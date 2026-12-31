@@ -23,8 +23,10 @@ func settingsMenu(target: SettingsActions) -> NSMenu {
         item.state = on ? .on : .off
         menu.addItem(item)
     }
+    let shortcut = settings.toggleShortcut.symbol.map { " (\($0))" } ?? ""
     add(
-        "Gõ tiếng Việt (⌃⇧)", #selector(SettingsActions.toggleVietnamese), settings.vietnamese)
+        "Gõ tiếng Việt" + shortcut, #selector(SettingsActions.toggleVietnamese),
+        settings.vietnamese)
     add(
         "Nhớ chế độ theo từng ứng dụng", #selector(SettingsActions.toggleRememberPerApp),
         settings.rememberPerApp)

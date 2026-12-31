@@ -13,23 +13,28 @@ final class Field: TextTarget {
 
 final class Keyboard {
     let field = Field()
+    let defaults: UserDefaults
     let settings: Settings
     let composer: Composer
 
     init() {
         let suite = "org.ibkey.tests"
         UserDefaults().removePersistentDomain(forName: suite)
-        settings = Settings(defaults: UserDefaults(suiteName: suite)!)
+        defaults = UserDefaults(suiteName: suite)!
+        settings = Settings(defaults: defaults)
         composer = Composer(settings: settings)
     }
 
     @discardableResult
     func press(_ characters: String, code: Int = 0, _ flags: NSEvent.ModifierFlags = []) -> Bool {
-        let event = NSEvent.keyEvent(
+        composer.keyDown(event(characters, code: code, flags), target: field)
+    }
+
+    func event(_ characters: String, code: Int, _ flags: NSEvent.ModifierFlags) -> NSEvent {
+        NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0,
             context: nil, characters: characters, charactersIgnoringModifiers: characters,
             isARepeat: false, keyCode: UInt16(code))!
-        return composer.keyDown(event, target: field)
     }
 
     /// `<` is Backspace. Unconsumed keys act on the field.
@@ -147,6 +152,89 @@ do {  // The status item follows every change of the mode
     k.settings.rememberPerApp = false
     wait()
     check(modes.last, true)
+}
+
+do {  // Free marking applies to existing fields
+    let k = Keyboard()
+    check(k.settings.freeMarking, true)
+    k.type("dungd ")
+    k.settings.freeMarking = false
+    k.type("dungd ")
+    k.settings.freeMarking = true
+    k.type("dungd ")
+    check(k.field.text, "đung dungd đung ")
+}
+do {  // Each choice of shortcut
+    let k = Keyboard()
+    func ctrlShift() -> Bool {
+        _ = k.composer.flagsChanged([.control, .shift])
+        return k.composer.flagsChanged([])
+    }
+    func isToggle(_ flags: NSEvent.ModifierFlags, code: Int = kVK_ANSI_Z) -> Bool {
+        k.composer.isToggleKey(k.event("Ω", code: code, flags))
+    }
+    check(k.settings.toggleShortcut, .controlShift)
+    check(ctrlShift(), true)
+    check(isToggle(.option), false)
+
+    k.settings.toggleShortcut = .optionZ
+    check(ctrlShift(), false)
+    check(isToggle(.option), true)
+    check(isToggle([.option, .capsLock]), true)
+    check(isToggle([.option, .shift]), false)
+    check(isToggle([.option, .command]), false)
+    check(isToggle([.option, .control]), false)
+    check(isToggle([]), false)
+    check(isToggle(.option, code: kVK_ANSI_X), false)
+    k.settings.vietnamese = false
+    check(isToggle(.option), true)
+
+    k.settings.toggleShortcut = ToggleShortcut.none
+    check(ctrlShift(), false)
+    check(isToggle(.option), false)
+
+    k.defaults.set("bogus", forKey: Settings.Key.toggleShortcut)
+    check(k.settings.toggleShortcut, .controlShift)
+    check(ctrlShift(), true)
+    check(isToggle(.option), false)
+
+    check(ToggleShortcut.allCases.map { $0.symbol ?? "-" }, ["⌃⇧", "⌥Z", "-"])
+}
+do {  // The remembered applications can be listed and changed
+    let k = Keyboard()
+    check(k.settings.appModes, [:])
+    k.settings.setMode(false, for: "terminal")
+    k.settings.setMode(true, for: "chat")
+    check(k.settings.appModes, ["terminal": false, "chat": true])
+    k.settings.currentApp = "terminal"
+    check(k.settings.vietnamese, false)
+    k.settings.removeMode(for: "terminal")
+    check(k.settings.appModes, ["chat": true])
+    check(k.settings.vietnamese, true)
+}
+do {  // IBKey's own windows don't become the current application
+    let k = Keyboard()
+    let settings = Settings(defaults: k.defaults, bundleIdentifier: "ibkey")
+    settings.activate(app: "terminal")
+    settings.activate(app: "ibkey")
+    check(settings.currentApp, "terminal")
+    settings.activate(app: nil)
+    check(settings.currentApp, nil)
+}
+do {  // Without underline the marked text keeps its other attributes
+    let k = Keyboard()
+    check(k.settings.underline, true)
+    let style: [NSAttributedString.Key: Any] = [
+        .underlineStyle: 1, .underlineColor: NSColor.black, .markedClauseSegment: 0,
+    ]
+    func keys(underline: Bool) -> [String] {
+        let marked = markedText("a", style: style, underline: underline)
+        return marked.attributes(at: 0, effectiveRange: nil).keys.map(\.rawValue).sorted()
+    }
+    check(keys(underline: true), style.keys.map(\.rawValue).sorted())
+    check(keys(underline: false), [NSAttributedString.Key.markedClauseSegment.rawValue])
+    k.settings.underline = false
+    check(k.settings.underline, false)
 }
 
 print(failures == 0 ? "ok" : "\(failures) failures")

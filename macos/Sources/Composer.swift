@@ -11,6 +11,20 @@ protocol TextTarget {
     func mark(_ text: String)
 }
 
+/// The unfinished word as the client gets it.
+func markedText(
+    _ text: String, style: [NSAttributedString.Key: Any]?, underline: Bool
+) -> NSAttributedString {
+    // Still attributed without the underline: Chromium and WebKit underline
+    // plain strings themselves.
+    var attributes = style ?? [:]
+    if !underline {
+        attributes[.underlineStyle] = nil
+        attributes[.underlineColor] = nil
+    }
+    return NSAttributedString(string: text, attributes: attributes)
+}
+
 /// Turns the key events of one text field into edits.
 final class Composer {
     private let session: OpaquePointer
@@ -53,18 +67,25 @@ final class Composer {
         return apply(ibk_session_key(session, character.value, capsLock), target)
     }
 
-    /// Returns true if Ctrl+Shift was pressed and released on its own.
+    /// Returns true if Ctrl+Shift was pressed and released on its own and is
+    /// the chosen shortcut.
     func flagsChanged(_ flags: NSEvent.ModifierFlags) -> Bool {
         let pressed = flags.intersection([.command, .control, .option, .shift])
         if pressed == [.control, .shift] {
             toggleArmed = true
         } else if pressed.isEmpty {
             defer { toggleArmed = false }
-            return toggleArmed
+            return toggleArmed && settings.toggleShortcut == .controlShift
         } else if !pressed.isSubset(of: [.control, .shift]) {
             toggleArmed = false
         }
         return false
+    }
+
+    /// Returns true if the key is Option+Z and that is the chosen shortcut.
+    func isToggleKey(_ event: NSEvent) -> Bool {
+        settings.toggleShortcut == .optionZ && Int(event.keyCode) == kVK_ANSI_Z
+            && event.modifierFlags.intersection([.command, .control, .option, .shift]) == .option
     }
 
     /// Commits the unfinished word.
@@ -75,6 +96,7 @@ final class Composer {
     private func applySettings(_ target: TextTarget) {
         let new = settings.config
         if new.method != config.method || new.modern_style != config.modern_style
+            || new.free_marking != config.free_marking
             || new.check_syllable != config.check_syllable
         {
             config = new

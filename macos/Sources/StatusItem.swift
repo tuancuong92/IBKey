@@ -32,7 +32,7 @@ final class StatusItem: NSObject {
     /// input controller.
     @objc private func appActivated(_ notification: Notification) {
         let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey]
-        settings.currentApp = (app as? NSRunningApplication)?.bundleIdentifier
+        settings.activate(app: (app as? NSRunningApplication)?.bundleIdentifier)
     }
 
     private func updateMode() {
