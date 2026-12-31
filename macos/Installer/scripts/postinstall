@@ -1,0 +1,8 @@
+#!/bin/sh
+# Registers the new copy. Installer passes the install destination as $2.
+destination=${2:?missing install destination}
+# macOS may have started IBKey again while the files were being copied.
+pkill -U "$(id -u)" -x IBKey || true
+# The files are in place: a failed registration must not fail the installation.
+"$destination/IBKey.app/Contents/MacOS/IBKey" --register || true
+exit 0

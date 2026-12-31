@@ -1,0 +1,22 @@
+name: Test
+
+on:
+  push:
+    # Tags are built by release.yml.
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: ./test.sh
+      # The tests build for one architecture; this also builds the other and the installer.
+      - run: macos/package.sh
