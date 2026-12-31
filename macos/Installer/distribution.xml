@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- package.sh fills in the version. -->
+<installer-gui-script minSpecVersion="2">
+    <title>IBKey</title>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="13.0"/>
+        </allowed-os-versions>
+    </volume-check>
+    <choices-outline>
+        <line choice="default"/>
+    </choices-outline>
+    <choice id="default" title="IBKey">
+        <pkg-ref id="org.ibkey.pkg.IBKey"/>
+    </choice>
+    <pkg-ref id="org.ibkey.pkg.IBKey" version="@VERSION@">IBKey.pkg</pkg-ref>
+</installer-gui-script>

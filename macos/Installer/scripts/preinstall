@@ -1,0 +1,7 @@
+#!/bin/sh
+# Removes the old copy, so that none of its files stay behind, and stops it.
+# Installer passes the install destination as $2.
+set -e
+destination=${2:?missing install destination}
+rm -rf "$destination/IBKey.app"
+pkill -U "$(id -u)" -x IBKey || true
