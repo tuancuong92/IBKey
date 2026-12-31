@@ -3,8 +3,27 @@
 import AppKit
 import Combine
 
-enum SettingsTab: Hashable {
+enum SettingsTab: Hashable, CaseIterable {
     case typing, mode, diagnostics, about
+
+    var title: String {
+        switch self {
+        case .typing: return "Gõ"
+        case .mode: return "VI/EN"
+        case .diagnostics: return "Kiểm tra"
+        case .about: return "Giới thiệu"
+        }
+    }
+
+    /// An SF Symbol.
+    var symbol: String {
+        switch self {
+        case .typing: return "keyboard"
+        case .mode: return "character.bubble"
+        case .diagnostics: return "stethoscope"
+        case .about: return "info.circle"
+        }
+    }
 }
 
 final class SettingsNavigation: ObservableObject {

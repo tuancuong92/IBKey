@@ -26,14 +26,27 @@ final class ModeIndicator {
         panel.backgroundColor = .clear
         panel.ignoresMouseEvents = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        let background = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
+        panel.contentView = background
+        return panel
+    }()
+
+    private lazy var background: NSView = {
+        let frame = NSRect(origin: .zero, size: size)
+        if #available(macOS 26.0, *) {
+            let content = NSView(frame: frame)
+            content.addSubview(label)
+            let glass = NSGlassEffectView(frame: frame)
+            glass.cornerRadius = 9
+            glass.contentView = content
+            return glass
+        }
+        let background = NSVisualEffectView(frame: frame)
         background.material = .hudWindow
         background.state = .active
         background.wantsLayer = true
         background.layer?.cornerRadius = 7
         background.addSubview(label)
-        panel.contentView = background
-        return panel
+        return background
     }()
 
     func show(vietnamese: Bool, near caret: NSRect) {

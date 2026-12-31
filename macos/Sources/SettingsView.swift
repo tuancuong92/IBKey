@@ -3,6 +3,24 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+struct SettingsSidebar: View {
+    @ObservedObject var navigation: SettingsNavigation
+
+    var body: some View {
+        List(selection: selection) {
+            ForEach(SettingsTab.allCases, id: \.self) { tab in
+                Label(tab.title, systemImage: tab.symbol)
+            }
+        }
+        .listStyle(.sidebar)
+    }
+
+    /// Clicking below the rows deselects, but there is always a tab to show.
+    private var selection: Binding<SettingsTab?> {
+        Binding(get: { navigation.tab }, set: { if let tab = $0 { navigation.tab = tab } })
+    }
+}
+
 struct SettingsView: View {
     let settings: Settings
     @ObservedObject var navigation: SettingsNavigation
@@ -10,19 +28,19 @@ struct SettingsView: View {
     let diagnostics: DiagnosticsModel
 
     var body: some View {
-        TabView(selection: $navigation.tab) {
-            TypingTab()
-                .tabItem { Text("Gõ") }.tag(SettingsTab.typing)
-            ModeTab(list: apps)
-                .tabItem { Text("VI/EN") }.tag(SettingsTab.mode)
-            DiagnosticsTab(model: diagnostics)
-                .tabItem { Text("Kiểm tra") }.tag(SettingsTab.diagnostics)
-            AboutTab()
-                .tabItem { Text("Giới thiệu") }.tag(SettingsTab.about)
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .defaultAppStorage(settings.defaults)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch navigation.tab {
+        case .typing: TypingTab()
+        case .mode: ModeTab(list: apps)
+        case .diagnostics: DiagnosticsTab(model: diagnostics)
+        case .about: AboutTab()
         }
-        .padding(.top, 12)
-        .frame(width: 520, height: 540)
-        .defaultAppStorage(settings.defaults)
     }
 }
 
@@ -259,38 +277,40 @@ private struct DiagnosticsTab: View {
     @ObservedObject var model: DiagnosticsModel
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section { ForEach(model.findings) { row($0) } }
-            }
-            .formStyle(.grouped)
-            Divider()
-            VStack(alignment: .leading, spacing: 8) {
-                if let message = model.message {
-                    // Its line breaks are meant for the terminal.
-                    Text(message.replacingOccurrences(of: "\n", with: " "))
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                HStack {
-                    Button("Kiểm tra lại") {
-                        model.clearMessage()
-                        model.refresh()
-                    }
-                    Spacer()
-                    Button("Sao chép báo cáo") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(model.report, forType: .string)
-                    }
-                }
-            }
-            .padding(12)
+        Form {
+            Section { ForEach(model.findings) { row($0) } }
         }
+        .formStyle(.grouped)
+        .modifier(BottomBar { actions })
         .onAppear { model.refresh() }
         // The user may be back from fixing something in System Settings.
         .onReceive(
             NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)
         ) { _ in model.refresh() }
+    }
+
+    private var actions: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let message = model.message {
+                // Its line breaks are meant for the terminal.
+                Text(message.replacingOccurrences(of: "\n", with: " "))
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Button("Kiểm tra lại") {
+                    model.clearMessage()
+                    model.refresh()
+                }
+                Spacer()
+                Button("Sao chép báo cáo") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(model.report, forType: .string)
+                }
+            }
+            .modifier(FloatingButtons())
+        }
+        .padding(12)
     }
 
     private func row(_ finding: Diagnostics.Finding) -> some View {
@@ -321,6 +341,38 @@ private struct DiagnosticsTab: View {
         case .info: return ("info.circle.fill", .blue)
         case .warning: return ("exclamationmark.triangle.fill", .orange)
         case .error: return ("xmark.octagon.fill", .red)
+        }
+    }
+}
+
+/// Keeps `bar` below the content, which scrolls under it.
+private struct BottomBar<Bar: View>: ViewModifier {
+    @ViewBuilder let bar: Bar
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            // The soft edge leaves the content readable behind the bar's text.
+            content.safeAreaBar(edge: .bottom) { bar }
+                .scrollEdgeEffectStyle(.hard, for: .bottom)
+        } else {
+            content.safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    Divider()
+                    bar
+                }
+                .background(.bar)
+            }
+        }
+    }
+}
+
+/// Glass, where there is any, for buttons over scrolling content.
+private struct FloatingButtons: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.buttonStyle(.glass)
+        } else {
+            content
         }
     }
 }

@@ -13,7 +13,7 @@ Accessibility hay Input Monitoring.
 3. IBKey được cài cho người dùng hiện tại, vào `~/Library/Input Methods`.
 4. Bật bộ gõ: System Settings > Keyboard > Input Sources > Edit, bấm +, chọn
    Vietnamese > IBKey rồi bấm Add. Nếu IBKey chưa được bật, cửa sổ cài đặt tự
-   mở ở tab Kiểm tra để hướng dẫn.
+   mở ở mục Kiểm tra để hướng dẫn.
 
 Để gỡ, xóa IBKey khỏi Input Sources rồi xóa `~/Library/Input Methods/IBKey.app`.
 
@@ -25,7 +25,7 @@ Accessibility hay Input Monitoring.
   còn nhận được phím này (ví dụ bật tắt word wrap trong VS Code).
 - Mỗi ứng dụng nhớ chế độ riêng, bắt đầu bằng VI.
 - Muốn tắt hẳn tiếng Việt trong một ứng dụng (terminal, game…), chọn **Luôn tắt
-  trong …** trong menu, hoặc thêm ở tab VI/EN. Ứng dụng đó nhận mọi phím như
+  trong …** trong menu, hoặc thêm ở mục VI/EN. Ứng dụng đó nhận mọi phím như
   khi không có bộ gõ; phím tắt và nhãn VI/EN không bật lại được (bấm nhãn sẽ mở
   menu). Bỏ loại trừ thì chế độ cũ trở lại.
 - Bấm phải vào nhãn, hoặc mở menu bàn phím, để đổi nhanh kiểu gõ, kiểu bỏ dấu
@@ -37,7 +37,7 @@ Simple Telex: `w` chỉ thêm dấu móc hoặc dấu trăng, `[ ] { }` là ký 
 
 Chọn **Cài đặt…** trong một trong hai menu trên, hoặc mở lại `IBKey.app`.
 
-| Tab | Nội dung |
+| Mục | Nội dung |
 |---|---|
 | Gõ | Kiểu gõ, vị trí dấu, bỏ dấu tự do, kiểm tra âm tiết |
 | VI/EN | Phím tắt, nhớ chế độ theo ứng dụng, các ứng dụng luôn tắt và đã nhớ |
@@ -46,7 +46,7 @@ Chọn **Cài đặt…** trong một trong hai menu trên, hoặc mở lại `I
 
 ### Khi không gõ được
 
-Tab **Kiểm tra** cho biết IBKey đã được cài và bật đúng chưa, có ứng dụng nào
+Mục **Kiểm tra** cho biết IBKey đã được cài và bật đúng chưa, có ứng dụng nào
 đang chặn bàn phím (Secure Input) hay bộ gõ khác đang chạy không. **Sao chép
 báo cáo** để gửi kèm khi báo lỗi. Cũng có thể chạy trong Terminal:
 

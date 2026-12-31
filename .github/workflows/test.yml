@@ -11,11 +11,16 @@ permissions:
 
 jobs:
   test:
-    runs-on: macos-26
+    # The SDK decides how the app looks, so this must have that of macOS 27.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check the SDK
+        run: |
+          sdk=$(xcrun --show-sdk-version)
+          echo "macOS SDK $sdk"
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - run: ./test.sh
       # The tests build for one architecture; this also builds the other and the installer.

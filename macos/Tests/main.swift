@@ -452,5 +452,12 @@ do {  // Diagnostics: problems first, actions report and check again
     check(model.message, nil)
 }
 
+do {  // settings tabs: a name of their own and a symbol the system has
+    check(Set(SettingsTab.allCases.map(\.title)).count, SettingsTab.allCases.count)
+    for tab in SettingsTab.allCases {
+        check(NSImage(systemSymbolName: tab.symbol, accessibilityDescription: nil) != nil, true)
+    }
+}
+
 print(failures == 0 ? "ok" : "\(failures) failures")
 exit(failures == 0 ? 0 : 1)
