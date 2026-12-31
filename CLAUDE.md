@@ -36,6 +36,7 @@ Around that, in `macos/Sources`:
 
 - `main.swift`: handles `--register` and `--check`, then starts the IMK server itself (so no SwiftUI `App` or `Settings` scene). Reopening IBKey.app, or a launch while it is not enabled, opens the settings window.
 - `SettingsWindow.swift`, `SettingsView.swift` (SwiftUI), `SettingsModel.swift` (the non-UI part, tested). Single settings are `@AppStorage` with `Settings.Key`. `Settings.modeDidChange` belongs to `StatusItem`; observe anything else separately. There is no main menu, so the window handles ⌘W and ⌘Q itself, and must only close.
+- `Chromium.swift`: tells Chromium clients apart from their bundle. With underlining off they get a nearly transparent underline, everyone else gets none (see `markedText`).
 - `Diagnostics.swift`: `collect` reads the system, `evaluate` is pure, `perform` changes things and only runs on a click.
 
 `macos/Installer` holds the per-user package. Its `postinstall` runs `--register`, then opens the app so that the launch check can guide the user; neither may fail the installation. Pushing a tag `v<version>` releases.

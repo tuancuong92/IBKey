@@ -9,6 +9,20 @@ final class InputController: IMKInputController {
     private let composer = Composer()
     /// The application of this controller's client, which never changes.
     private var app: String?
+    /// Looked up on first use, which is only with the underline turned off.
+    private lazy var chromiumClient: Bool = {
+        guard let app else { return false }
+        // The running copy, which may not be the one Launch Services knows.
+        let url =
+            NSRunningApplication.runningApplications(withBundleIdentifier: app).first?.bundleURL
+            ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: app)
+        return url.map(isChromium) ?? false
+    }()
+
+    fileprivate var underline: Underline {
+        if Settings.shared.underline { return .shown }
+        return chromiumClient ? .faint : .omitted
+    }
 
     override func recognizedEvents(_ sender: Any!) -> Int {
         Int(NSEvent.EventTypeMask([.keyDown, .flagsChanged]).rawValue)
@@ -82,7 +96,7 @@ extension InputController: SettingsActions {
 
 private struct ClientTarget: TextTarget {
     let client: IMKTextInput
-    let controller: IMKInputController
+    let controller: InputController
 
     private static let noReplacement = NSRange(location: NSNotFound, length: NSNotFound)
 
@@ -96,7 +110,7 @@ private struct ClientTarget: TextTarget {
             forStyle: kTSMHiliteConvertedText, at: NSRange(location: NSNotFound, length: 0))
         let marked = markedText(
             text, style: style as? [NSAttributedString.Key: Any],
-            underline: Settings.shared.underline)
+            underline: controller.underline)
         client.setMarkedText(
             marked, selectionRange: NSRange(location: marked.length, length: 0),
             replacementRange: Self.noReplacement)

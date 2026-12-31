@@ -20,8 +20,10 @@ nhập của máy, hay push.
 - `freeMarking` (khóa `FreeMarking`, mặc định từ `ibk_default_config()`), đưa vào
   `config` và vào phép so sánh trong `Composer.applySettings`.
 - `underline` (khóa `Underline`, mặc định bật). Khi tắt, `ClientTarget.mark` vẫn gửi
-  `NSAttributedString` nhưng bỏ hẳn `.underlineStyle` và `.underlineColor`. Không gửi
-  `NSString` thường (Chromium, WebKit sẽ tự gạch chân) và không dùng màu trong suốt.
+  `NSAttributedString` nhưng bỏ hẳn `.underlineStyle` và `.underlineColor`. Riêng ứng
+  dụng dùng Chromium (nhận ra qua bundle, `Chromium.swift`) tự gạch chân khi thiếu
+  thuộc tính hoặc khi màu trong suốt hoàn toàn, nên nhận `.underlineStyle = 1` với màu
+  gần trong suốt. Không gửi màu này cho ứng dụng khác: WebKit sẽ vẽ nó thành màu đen.
 - `enum ToggleShortcut: String, CaseIterable { controlShift, optionZ, none }`,
   `Settings.toggleShortcut` (khóa `ToggleShortcut`, mặc định `controlShift`, giá trị lạ
   cũng là `controlShift`). Có `symbol`: `⌃⇧`, `⌥Z`, nil. Menu hiện đúng ký hiệu.
