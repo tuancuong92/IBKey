@@ -247,6 +247,183 @@ do {  // The application list follows changes made elsewhere
     check(k.settings.appModes, ["a.editor": true])
     check(list.apps.map(\.id), ["a.editor"])
 }
+do {  // An excluded application gets every key, whatever the mode
+    let k = Keyboard()
+    let settings = k.settings
+    settings.currentApp = "terminal"
+    settings.vietnamese = false
+    settings.currentApp = "editor"
+    settings.setExcluded(true, for: "terminal")
+    settings.setExcluded(true, for: "editor")
+    check(k.defaults.stringArray(forKey: Settings.Key.excludedApps), ["editor", "terminal"])
+    check(settings.vietnamese, false)
+    check(settings.currentAppExcluded, true)
+    k.type("as ")
+    check(k.field.text, "as ")
+    check(k.field.log, [])
+    // Neither the remembered mode nor the common one is written.
+    settings.vietnamese = true
+    settings.vietnamese.toggle()
+    check(settings.vietnamese, false)
+    check(settings.appModes, ["terminal": false])
+    settings.rememberPerApp = false
+    check(settings.vietnamese, false)
+    settings.vietnamese = false
+    check(k.defaults.bool(forKey: Settings.Key.vietnamese), true)
+    settings.currentApp = "chat"
+    check(settings.vietnamese, true)
+    settings.currentApp = "editor"
+    check(settings.vietnamese, false)
+    // Removed, the mode is what it was.
+    settings.setExcluded(false, for: "editor")
+    check(settings.vietnamese, true)
+    settings.rememberPerApp = true
+    settings.setExcluded(false, for: "terminal")
+    settings.currentApp = "terminal"
+    check(settings.vietnamese, false)
+    check(settings.excludedApps, [])
+}
+do {  // IBKey can't be excluded
+    let k = Keyboard()
+    let settings = Settings(defaults: k.defaults, bundleIdentifier: "ibkey")
+    settings.setExcluded(true, for: "ibkey")
+    check(settings.excludedApps, [])
+}
+do {  // Excluding in the middle of a word ends it
+    let k = Keyboard()
+    k.settings.currentApp = "editor"
+    k.type("as")
+    k.settings.toggleCurrentAppExcluded()
+    check(k.press("s"), false)
+    check(k.field.log, ["mark a", "mark á", "insert á"])
+    check(k.field.marked, "")
+    k.settings.toggleCurrentAppExcluded()
+    k.type("as")
+    check(k.field.marked, "á")
+}
+do {  // No shortcut works in an excluded application
+    let k = Keyboard()
+    func ctrlShift() -> Bool {
+        _ = k.composer.flagsChanged([.control, .shift])
+        return k.composer.flagsChanged([])
+    }
+    func optionZ() -> Bool {
+        k.composer.isToggleKey(k.event("Ω", code: kVK_ANSI_Z, .option))
+    }
+    k.settings.setExcluded(true, for: "editor")
+    for (app, works) in [("editor", false), ("chat", true)] {
+        k.settings.currentApp = app
+        k.settings.toggleShortcut = .controlShift
+        check(ctrlShift(), works)
+        k.settings.toggleShortcut = .optionZ
+        check(optionZ(), works)
+    }
+}
+do {  // The status item follows exclusion
+    let k = Keyboard()
+    var modes: [Bool] = []
+    k.settings.currentApp = "editor"
+    k.settings.modeDidChange = { modes.append(k.settings.vietnamese) }
+    k.settings.setExcluded(true, for: "editor")
+    spin { !modes.isEmpty }
+    check(modes.last, false)
+    modes = []
+    // As another process would
+    k.defaults.set([String](), forKey: Settings.Key.excludedApps)
+    spin { !modes.isEmpty }
+    check(modes.last, true)
+}
+do {  // The menu, for the current application
+    final class Actions: NSObject, SettingsActions {
+        func toggleVietnamese(_ sender: Any?) {}
+        func toggleRememberPerApp(_ sender: Any?) {}
+        func toggleExcluded(_ sender: Any?) {}
+        func useTelex(_ sender: Any?) {}
+        func useSimpleTelex(_ sender: Any?) {}
+        func toggleModernStyle(_ sender: Any?) {}
+        func toggleCheckSyllable(_ sender: Any?) {}
+        func openSettings(_ sender: Any?) {}
+    }
+    let k = Keyboard()
+    let actions = Actions()
+    // AppKit enables menu items only once there is an application.
+    _ = NSApplication.shared
+    func items() -> [NSMenuItem] {
+        let menu = settingsMenu(target: actions, settings: k.settings)
+        menu.update()
+        return menu.items
+    }
+    check(items().contains { $0.action == #selector(SettingsActions.toggleExcluded) }, false)
+    k.settings.currentApp = "no.such.app"
+    check(items()[2].title, "Luôn tắt trong no.such.app")
+    check(items()[2].state, .off)
+    check(items()[0].isEnabled, true)
+    k.settings.toggleCurrentAppExcluded()
+    check(items()[2].state, .on)
+    // InputMethodKit only greys out items without an action.
+    check(items()[0].action, nil)
+    check(items()[0].isEnabled, false)
+    check(items()[0].state, .off)
+    check(items()[1].isEnabled, true)
+}
+do {  // Both lists, also after changes made elsewhere
+    let k = Keyboard()
+    let settings = Settings(defaults: k.defaults, bundleIdentifier: "ibkey")
+    settings.setMode(false, for: "a.editor")
+    settings.setMode(true, for: "b.chat")
+    var running = ["c.mail", "b.chat", "ibkey", "c.mail", "a.editor"]
+    let names = ["a.editor": "Zed", "b.chat": "Chat", "c.mail": "Mail"]
+    let list = AppList(
+        settings: settings,
+        locate: { names[$0].map { URL(fileURLWithPath: "/nowhere/\($0).app") } },
+        running: { running })
+    check(list.excluded, [])
+    check(list.apps.map(\.name), ["Chat", "Zed"])
+    check(list.candidates().map(\.name), ["Chat", "Mail", "Zed"])
+
+    // As from the menu
+    settings.setExcluded(true, for: "a.editor")
+    spin { !list.excluded.isEmpty }
+    check(list.excluded.map(\.name), ["Zed"])
+    check(list.apps.map(\.name), ["Chat"])
+    check(settings.appModes, ["a.editor": false, "b.chat": true])
+    check(list.candidates().map(\.name), ["Chat", "Mail"])
+
+    list.exclude("c.mail")
+    check(list.excluded.map(\.name), ["Mail", "Zed"])
+    running = ["d.new"]
+    check(list.candidates().map(\.name), ["d.new"])
+    list.include(list.excluded[1])
+    check(list.excluded.map(\.id), ["c.mail"])
+    check(list.apps.map(\.name), ["Chat", "Zed"])
+    check(list.apps.map(\.vietnamese), [true, false])
+
+    k.defaults.set([String](), forKey: Settings.Key.excludedApps)
+    spin { list.excluded.isEmpty }
+    check(list.excluded, [])
+
+    // Chosen in the open panel
+    let folder = FileManager.default.temporaryDirectory
+        .appendingPathComponent("ibkey-tests-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    func bundle(_ name: String, id: String?) -> URL {
+        let url = folder.appendingPathComponent("\(name).app")
+        let contents = url.appendingPathComponent("Contents")
+        try! FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        let info: [String: String] = id.map { ["CFBundleIdentifier": $0] } ?? [:]
+        try! (info as NSDictionary).write(to: contents.appendingPathComponent("Info.plist"))
+        return url
+    }
+    list.exclude(bundlesAt: [
+        bundle("Good", id: "e.good"), bundle("Nameless", id: nil), bundle("Self", id: "ibkey"),
+    ])
+    check(settings.excludedApps, ["e.good"])
+    check(list.excluded.map(\.id), ["e.good"])
+    check(list.message?.contains("Nameless"), true)
+    check(list.message?.contains("chính IBKey"), true)
+    list.exclude(bundlesAt: [bundle("Other", id: "f.other")])
+    check(list.message, nil)
+}
 do {  // Diagnostics: problems first, actions report and check again
     var facts = Diagnostics.Facts(
         version: "1", system: "13.0", architecture: "arm64",

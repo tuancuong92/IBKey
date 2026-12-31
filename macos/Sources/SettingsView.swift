@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     let settings: Settings
@@ -92,6 +93,25 @@ private struct ModeTab: View {
                 Toggle("Nhớ chế độ theo từng ứng dụng", isOn: $rememberPerApp)
             }
             Section {
+                if list.excluded.isEmpty {
+                    Text("Chưa loại trừ ứng dụng nào")
+                        .frame(maxWidth: .infinity)
+                } else {
+                    ForEach(list.excluded) { excludedRow($0) }
+                }
+                HStack {
+                    AddAppButton(list: list).fixedSize()
+                    Spacer()
+                }
+                if let message = list.message { note(message) }
+            } header: {
+                Text("Luôn tắt tiếng Việt trong")
+            } footer: {
+                note(
+                    "Các ứng dụng này nhận mọi phím như khi không có bộ gõ; phím tắt và nhãn "
+                        + "VI/EN không bật lại được.")
+            }
+            Section {
                 if list.apps.isEmpty {
                     VStack(spacing: 4) {
                         Text("Chưa có ứng dụng nào")
@@ -121,11 +141,7 @@ private struct ModeTab: View {
 
     private func row(_ app: AppList.App) -> some View {
         HStack {
-            Image(nsImage: icon(app.url))
-                .resizable()
-                .frame(width: 20, height: 20)
-                .accessibilityHidden(true)
-            Text(app.name).lineLimit(1).truncationMode(.middle).help(app.id)
+            title(app)
             Spacer()
             Picker(
                 "Chế độ của \(app.name)",
@@ -137,20 +153,105 @@ private struct ModeTab: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            Button {
+            removeButton("Xóa khỏi danh sách", label: "Xóa \(app.name) khỏi danh sách") {
                 list.remove(app)
-            } label: {
-                Image(systemName: "minus.circle")
             }
-            .buttonStyle(.borderless)
-            .help("Xóa khỏi danh sách")
-            .accessibilityLabel("Xóa \(app.name) khỏi danh sách")
         }
     }
 
-    private func icon(_ url: URL?) -> NSImage {
-        url.map { NSWorkspace.shared.icon(forFile: $0.path) }
-            ?? NSWorkspace.shared.icon(for: .application)
+    private func excludedRow(_ app: AppList.App) -> some View {
+        HStack {
+            title(app)
+            Spacer()
+            removeButton("Bỏ loại trừ", label: "Bỏ loại trừ \(app.name)") {
+                list.include(app)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func title(_ app: AppList.App) -> some View {
+        Image(nsImage: icon(app.url))
+            .resizable()
+            .frame(width: 20, height: 20)
+            .accessibilityHidden(true)
+        Text(app.name).lineLimit(1).truncationMode(.middle).help(app.id)
+    }
+
+    private func removeButton(
+        _ help: String, label: String, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: "minus.circle")
+        }
+        .buttonStyle(.borderless)
+        .help(help)
+        .accessibilityLabel(label)
+    }
+}
+
+private func icon(_ url: URL?) -> NSImage {
+    url.map { NSWorkspace.shared.icon(forFile: $0.path) }
+        ?? NSWorkspace.shared.icon(for: .application)
+}
+
+/// A pull-down button filled each time it opens, which SwiftUI's `Menu` can't do.
+private struct AddAppButton: NSViewRepresentable {
+    let list: AppList
+
+    func makeCoordinator() -> Coordinator { Coordinator(list: list) }
+
+    func makeNSView(context: Context) -> NSPopUpButton {
+        let button = NSPopUpButton(frame: .zero, pullsDown: true)
+        // A pull-down button shows its first item as its title.
+        button.addItem(withTitle: "Thêm ứng dụng")
+        button.menu?.delegate = context.coordinator
+        context.coordinator.button = button
+        return button
+    }
+
+    func updateNSView(_ button: NSPopUpButton, context: Context) {}
+
+    final class Coordinator: NSObject, NSMenuDelegate {
+        private let list: AppList
+        weak var button: NSPopUpButton?
+
+        init(list: AppList) { self.list = list }
+
+        func menuNeedsUpdate(_ menu: NSMenu) {
+            while menu.numberOfItems > 1 { menu.removeItem(at: 1) }
+            for app in list.candidates() {
+                let item = NSMenuItem(title: app.name, action: #selector(add), keyEquivalent: "")
+                item.target = self
+                item.representedObject = app.id
+                // A copy, because the size of the workspace's image is shared.
+                let image = icon(app.url).copy() as? NSImage
+                image?.size = NSSize(width: 16, height: 16)
+                item.image = image
+                menu.addItem(item)
+            }
+            if menu.numberOfItems > 1 { menu.addItem(.separator()) }
+            let other = NSMenuItem(
+                title: "Chọn ứng dụng khác…", action: #selector(choose), keyEquivalent: "")
+            other.target = self
+            menu.addItem(other)
+        }
+
+        @objc private func add(_ item: NSMenuItem) {
+            if let id = item.representedObject as? String { list.exclude(id) }
+        }
+
+        @objc private func choose() {
+            guard let window = button?.window else { return }
+            let panel = NSOpenPanel()
+            panel.directoryURL = URL(fileURLWithPath: "/Applications")
+            panel.allowedContentTypes = [.applicationBundle]
+            panel.allowsMultipleSelection = true
+            panel.prompt = "Thêm"
+            panel.beginSheetModal(for: window) { [list] response in
+                if response == .OK { list.exclude(bundlesAt: panel.urls) }
+            }
+        }
     }
 }
 

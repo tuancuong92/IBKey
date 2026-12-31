@@ -55,10 +55,10 @@ Known limitation: with syllable checking on, *oóc* and *oòng* (soóc, xoong) t
 ### Changes that span files
 
 - **A config field or typing method**: `Config` (`engine.rs`), `ibk_config` and its conversions (`ibkey-ffi/src/lib.rs`), `include/ibkey.h`, then `Settings.swift` (a `Key`, the registered default, the property), the change check in `Composer.applySettings` and a control in `SettingsView.swift`. Defaults come from Rust through `ibk_default_config()`.
-- **A menu item**: `settingsMenu` and the `SettingsActions` protocol, implemented by both `InputController` (input menu; IMK sends actions to the controller) and `StatusItem` (menu bar).
+- **A menu item**: `settingsMenu` and the `SettingsActions` protocol, implemented by both `InputController` (input menu; IMK sends actions to the controller) and `StatusItem` (menu bar). InputMethodKit ignores `isEnabled` in the input menu: to grey an item out, give it no action.
 - **A new Swift file with tested logic, or used by one**: add it to the file lists in `macos/test.sh` (`Tests/main.swift`, or `Tests/diagnostics.swift` for `Diagnostics` alone). `build.sh` picks up `Sources/*.swift` by itself, the tests do not.
 
-The mode (VI/EN) is remembered per application in `UserDefaults`. `StatusItem` observes those keys and also tracks the frontmost app, because apps without a focused text field never reach the input controller.
+The mode (VI/EN) is remembered per application in `UserDefaults`. In an excluded application (`ExcludedApps`) `settings.vietnamese` reads false and ignores writes, and both shortcuts are inert, so the remembered mode is untouched; read `vietnamese` rather than the stored values. `StatusItem` observes those keys and also tracks the frontmost app, because apps without a focused text field never reach the input controller.
 
 ## Conventions
 

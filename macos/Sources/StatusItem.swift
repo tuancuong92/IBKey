@@ -4,7 +4,8 @@ import AppKit
 import Carbon.HIToolbox
 
 /// Shows VI or EN in the menu bar while IBKey is the selected input source.
-/// A click switches the mode, a right click opens the settings.
+/// A click switches the mode, a right click opens the settings. So does a click
+/// in an excluded application, where the mode can't be switched.
 final class StatusItem: NSObject {
     private let item = NSStatusBar.system.statusItem(withLength: 30)
     private let settings = Settings.shared
@@ -40,7 +41,10 @@ final class StatusItem: NSObject {
         item.button?.attributedTitle = NSAttributedString(
             string: on ? "VI" : "EN",
             attributes: [.font: NSFont.systemFont(ofSize: 13, weight: on ? .bold : .regular)])
-        let description = on ? "IBKey: đang gõ tiếng Việt" : "IBKey: đang tắt gõ tiếng Việt"
+        var description = on ? "IBKey: đang gõ tiếng Việt" : "IBKey: đang tắt gõ tiếng Việt"
+        if let app = settings.currentApp, settings.currentAppExcluded {
+            description = "IBKey: luôn tắt tiếng Việt trong \(AppList.name(of: app))"
+        }
         item.button?.toolTip = description
         item.button?.setAccessibilityLabel(description)
     }
@@ -57,7 +61,9 @@ final class StatusItem: NSObject {
 
     @objc private func click() {
         let event = NSApp.currentEvent
-        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
+        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true
+            || settings.currentAppExcluded
+        {
             // Attached only while open, otherwise it would take left clicks too.
             item.menu = settingsMenu(target: self)
             item.button?.performClick(nil)
@@ -73,6 +79,7 @@ extension StatusItem: SettingsActions {
     func toggleRememberPerApp(_ sender: Any?) { settings.rememberPerApp.toggle() }
     func useTelex(_ sender: Any?) { settings.simpleTelex = false }
     func useSimpleTelex(_ sender: Any?) { settings.simpleTelex = true }
+    func toggleExcluded(_ sender: Any?) { settings.toggleCurrentAppExcluded() }
     func toggleModernStyle(_ sender: Any?) { settings.modernStyle.toggle() }
     func toggleCheckSyllable(_ sender: Any?) { settings.checkSyllable.toggle() }
     func openSettings(_ sender: Any?) { SettingsWindow.shared.show() }

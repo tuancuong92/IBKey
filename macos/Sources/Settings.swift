@@ -29,6 +29,7 @@ final class Settings {
         static let freeMarking = "FreeMarking"
         static let checkSyllable = "CheckSyllable"
         static let toggleShortcut = "ToggleShortcut"
+        static let excludedApps = "ExcludedApps"
     }
 
     /// Also for the views' `@AppStorage`.
@@ -62,13 +63,16 @@ final class Settings {
         currentApp = app
     }
 
-    /// The mode for the current application. If off, it gets all keys.
+    /// The mode for the current application. If off, it gets all keys. Always
+    /// off, and can't be set, if the application is excluded.
     var vietnamese: Bool {
         get {
+            if currentAppExcluded { return false }
             if rememberPerApp, let currentApp { return modeByApp[currentApp] ?? true }
             return defaults.bool(forKey: Key.vietnamese)
         }
         set {
+            if currentAppExcluded { return }
             if rememberPerApp, let currentApp {
                 modeByApp[currentApp] = newValue
             } else {
@@ -86,14 +90,32 @@ final class Settings {
     func setMode(_ vietnamese: Bool, for app: String) { modeByApp[app] = vietnamese }
     /// The application goes back to the default, Vietnamese.
     func removeMode(for app: String) { modeByApp[app] = nil }
-    /// Calls `handler` on the main queue when `appModes` may have changed, for
-    /// as long as the returned object is kept.
-    func observeAppModes(_ handler: @escaping () -> Void) -> AnyObject {
-        DefaultsObserver(defaults: defaults, keys: [Key.vietnameseByApp], handler: handler)
+    /// Calls `handler` on the main queue when `appModes` or `excludedApps` may
+    /// have changed, for as long as the returned object is kept.
+    func observeAppLists(_ handler: @escaping () -> Void) -> AnyObject {
+        DefaultsObserver(
+            defaults: defaults, keys: [Key.vietnameseByApp, Key.excludedApps], handler: handler)
     }
     private var modeByApp: [String: Bool] {
         get { defaults.dictionary(forKey: Key.vietnameseByApp) as? [String: Bool] ?? [:] }
         set { defaults.set(newValue, forKey: Key.vietnameseByApp) }
+    }
+
+    /// Applications which get all keys, whatever the mode.
+    var excludedApps: Set<String> {
+        Set(defaults.stringArray(forKey: Key.excludedApps) ?? [])
+    }
+    /// Not IBKey itself.
+    func canExclude(_ app: String) -> Bool { app != ownApp }
+    func setExcluded(_ excluded: Bool, for app: String) {
+        if excluded && !canExclude(app) { return }
+        var apps = excludedApps
+        if excluded { apps.insert(app) } else { apps.remove(app) }
+        defaults.set(apps.sorted(), forKey: Key.excludedApps)
+    }
+    var currentAppExcluded: Bool { currentApp.map(excludedApps.contains) ?? false }
+    func toggleCurrentAppExcluded() {
+        if let currentApp { setExcluded(!currentAppExcluded, for: currentApp) }
     }
 
     var simpleTelex: Bool {
@@ -138,7 +160,9 @@ final class Settings {
         didSet {
             observer = DefaultsObserver(
                 defaults: defaults,
-                keys: [Key.vietnamese, Key.rememberPerApp, Key.vietnameseByApp]
+                keys: [
+                    Key.vietnamese, Key.rememberPerApp, Key.vietnameseByApp, Key.excludedApps,
+                ]
             ) { [weak self] in self?.modeDidChange() }
         }
     }

@@ -24,6 +24,10 @@ Accessibility hay Input Monitoring.
   đang chọn IBKey và con trỏ ở trong ô nhập chữ. Khi dùng ⌥Z, ứng dụng không
   còn nhận được phím này (ví dụ bật tắt word wrap trong VS Code).
 - Mỗi ứng dụng nhớ chế độ riêng, bắt đầu bằng VI.
+- Muốn tắt hẳn tiếng Việt trong một ứng dụng (terminal, game…), chọn **Luôn tắt
+  trong …** trong menu, hoặc thêm ở tab VI/EN. Ứng dụng đó nhận mọi phím như
+  khi không có bộ gõ; phím tắt và nhãn VI/EN không bật lại được (bấm nhãn sẽ mở
+  menu). Bỏ loại trừ thì chế độ cũ trở lại.
 - Bấm phải vào nhãn, hoặc mở menu bàn phím, để đổi nhanh kiểu gõ, kiểu bỏ dấu
   (òa/oà) và kiểm tra âm tiết.
 
@@ -36,7 +40,7 @@ Chọn **Cài đặt…** trong một trong hai menu trên, hoặc mở lại `I
 | Tab | Nội dung |
 |---|---|
 | Gõ | Kiểu gõ, vị trí dấu, bỏ dấu tự do, kiểm tra âm tiết |
-| VI/EN | Phím tắt, nhớ chế độ theo ứng dụng và danh sách các ứng dụng đã nhớ |
+| VI/EN | Phím tắt, nhớ chế độ theo ứng dụng, các ứng dụng luôn tắt và đã nhớ |
 | Kiểm tra | Tìm nguyên nhân khi không gõ được và nút sửa |
 | Giới thiệu | Phiên bản, giấy phép |
 

@@ -54,7 +54,7 @@ final class Composer {
     }
 
     /// Returns true if Ctrl+Shift was pressed and released on its own and is
-    /// the chosen shortcut.
+    /// the chosen shortcut. Never in an excluded application.
     func flagsChanged(_ flags: NSEvent.ModifierFlags) -> Bool {
         let pressed = flags.intersection([.command, .control, .option, .shift])
         if pressed == [.control, .shift] {
@@ -62,16 +62,19 @@ final class Composer {
         } else if pressed.isEmpty {
             defer { toggleArmed = false }
             return toggleArmed && settings.toggleShortcut == .controlShift
+                && !settings.currentAppExcluded
         } else if !pressed.isSubset(of: [.control, .shift]) {
             toggleArmed = false
         }
         return false
     }
 
-    /// Returns true if the key is Option+Z and that is the chosen shortcut.
+    /// Returns true if the key is Option+Z and that is the chosen shortcut. Never
+    /// in an excluded application, which gets the key.
     func isToggleKey(_ event: NSEvent) -> Bool {
         settings.toggleShortcut == .optionZ && Int(event.keyCode) == kVK_ANSI_Z
             && event.modifierFlags.intersection([.command, .control, .option, .shift]) == .option
+            && !settings.currentAppExcluded
     }
 
     /// Commits the unfinished word.

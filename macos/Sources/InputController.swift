@@ -75,6 +75,7 @@ extension InputController: SettingsActions {
     func toggleRememberPerApp(_ sender: Any?) { Settings.shared.rememberPerApp.toggle() }
     func useTelex(_ sender: Any?) { Settings.shared.simpleTelex = false }
     func useSimpleTelex(_ sender: Any?) { Settings.shared.simpleTelex = true }
+    func toggleExcluded(_ sender: Any?) { Settings.shared.toggleCurrentAppExcluded() }
     func toggleModernStyle(_ sender: Any?) { Settings.shared.modernStyle.toggle() }
     func toggleCheckSyllable(_ sender: Any?) { Settings.shared.checkSyllable.toggle() }
     func openSettings(_ sender: Any?) { SettingsWindow.shared.show() }
