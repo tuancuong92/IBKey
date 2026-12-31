@@ -32,7 +32,8 @@ final class Settings {
         static let toggleShortcut = "ToggleShortcut"
     }
 
-    private let defaults: UserDefaults
+    /// Also for the views' `@AppStorage`.
+    let defaults: UserDefaults
     private let ownApp: String?
 
     init(defaults: UserDefaults, bundleIdentifier: String? = Bundle.main.bundleIdentifier) {
@@ -87,6 +88,11 @@ final class Settings {
     func setMode(_ vietnamese: Bool, for app: String) { modeByApp[app] = vietnamese }
     /// The application goes back to the default, Vietnamese.
     func removeMode(for app: String) { modeByApp[app] = nil }
+    /// Calls `handler` on the main queue when `appModes` may have changed, for
+    /// as long as the returned object is kept.
+    func observeAppModes(_ handler: @escaping () -> Void) -> AnyObject {
+        DefaultsObserver(defaults: defaults, keys: [Key.vietnameseByApp], handler: handler)
+    }
     private var modeByApp: [String: Bool] {
         get { defaults.dictionary(forKey: Key.vietnameseByApp) as? [String: Bool] ?? [:] }
         set { defaults.set(newValue, forKey: Key.vietnameseByApp) }

@@ -1,30 +1,72 @@
 # IBKey
 
-Bộ gõ tiếng Việt cho macOS (Apple silicon, macOS 13 trở lên). Hỗ trợ Telex và
-Simple Telex, dùng InputMethodKit nên không cần quyền Accessibility.
+Bộ gõ tiếng Việt cho macOS 13 trở lên, chạy trên máy Intel và Apple silicon. Hỗ
+trợ Telex và Simple Telex, dùng InputMethodKit nên không cần quyền
+Accessibility hay Input Monitoring.
 
 ## Cài đặt
 
-Cần Xcode và Rust.
-
-```sh
-macos/install.sh
-```
-
-Lần đầu, mở System Settings > Keyboard > Input Sources > Edit, bấm +, chọn
-Vietnamese > IBKey. Bản build chỉ được ký cho máy này; đặt biến
-`CODESIGN_IDENTITY` để dùng chứng chỉ riêng.
+1. Tải `IBKey-<phiên bản>.pkg` từ
+   [trang Releases](https://github.com/tuancuong92/IBKey/releases) rồi mở tệp.
+2. Bộ cài chưa được Apple công chứng nên macOS chặn lần mở đầu. Vào System
+   Settings > Privacy & Security, kéo xuống, bấm **Open Anyway** rồi làm tiếp.
+3. IBKey được cài cho người dùng hiện tại, vào `~/Library/Input Methods`.
+4. Bật bộ gõ: System Settings > Keyboard > Input Sources > Edit, bấm +, chọn
+   Vietnamese > IBKey rồi bấm Add. Nếu IBKey chưa được bật, cửa sổ cài đặt tự
+   mở ở tab Kiểm tra để hướng dẫn.
 
 Để gỡ, xóa IBKey khỏi Input Sources rồi xóa `~/Library/Input Methods/IBKey.app`.
 
 ## Sử dụng
 
-- **Ctrl+Shift** hoặc bấm nhãn **VI/EN** trên menu bar để chuyển chế độ.
+- Bấm **Ctrl+Shift** hoặc bấm nhãn **VI/EN** trên menu bar để chuyển chế độ.
+  Có thể đổi phím tắt thành **⌥Z** hoặc không dùng. Phím tắt chỉ hoạt động khi
+  đang chọn IBKey và con trỏ ở trong ô nhập chữ. Khi dùng ⌥Z, ứng dụng không
+  còn nhận được phím này (ví dụ bật tắt word wrap trong VS Code).
 - Mỗi ứng dụng nhớ chế độ riêng, bắt đầu bằng VI.
-- Bấm phải vào nhãn để chọn Telex/Simple Telex, kiểu bỏ dấu (òa/oà) và bật tắt
-  kiểm tra âm tiết.
+- Bấm phải vào nhãn, hoặc mở menu bàn phím, để đổi nhanh kiểu gõ, kiểu bỏ dấu
+  (òa/oà) và kiểm tra âm tiết.
 
 Simple Telex: `w` chỉ thêm dấu móc hoặc dấu trăng, `[ ] { }` là ký tự thường.
+
+### Cửa sổ cài đặt
+
+Chọn **Cài đặt…** trong một trong hai menu trên, hoặc mở lại `IBKey.app`.
+
+| Tab | Nội dung |
+|---|---|
+| Gõ | Kiểu gõ, vị trí dấu, bỏ dấu tự do, kiểm tra âm tiết, gạch chân từ đang gõ (một số ứng dụng vẫn tự vẽ gạch chân) |
+| VI/EN | Phím tắt, nhớ chế độ theo ứng dụng và danh sách các ứng dụng đã nhớ |
+| Kiểm tra | Tìm nguyên nhân khi không gõ được và nút sửa |
+| Giới thiệu | Phiên bản, giấy phép |
+
+### Khi không gõ được
+
+Tab **Kiểm tra** cho biết IBKey đã được cài và bật đúng chưa, có ứng dụng nào
+đang chặn bàn phím (Secure Input) hay bộ gõ khác đang chạy không. **Sao chép
+báo cáo** để gửi kèm khi báo lỗi. Cũng có thể chạy trong Terminal:
+
+```sh
+~/Library/Input\ Methods/IBKey.app/Contents/MacOS/IBKey --check
+```
+
+Lệnh thoát với mã 1 nếu có lỗi.
+
+## Build từ mã nguồn
+
+Cần Xcode và Rust với cả hai target:
+
+```sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+macos/install.sh    # build rồi cài vào ~/Library/Input Methods
+macos/package.sh    # tạo macos/build/IBKey-<phiên bản>.pkg và .sha256
+```
+
+Bản build chỉ được ký cho máy này; đặt biến `CODESIGN_IDENTITY` để dùng chứng
+chỉ riêng.
+
+Để phát hành, sửa phiên bản trong `macos/Resources/Info.plist` rồi đẩy tag
+`v<phiên bản>`; GitHub Actions sẽ test, build và tạo release kèm `.pkg`.
 
 ## Cấu trúc
 

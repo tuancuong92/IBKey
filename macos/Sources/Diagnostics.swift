@@ -33,6 +33,15 @@ enum Diagnostics {
     enum Severity: Int, Comparable {
         case ok, info, warning, error
         static func < (a: Severity, b: Severity) -> Bool { a.rawValue < b.rawValue }
+
+        var label: String {
+            switch self {
+            case .ok: return "OK"
+            case .info: return "Thông tin"
+            case .warning: return "Cảnh báo"
+            case .error: return "Lỗi"
+            }
+        }
     }
 
     enum Action: Equatable {
@@ -169,14 +178,7 @@ enum Diagnostics {
             "IBKey \(facts.version)", "macOS \(facts.system), \(facts.architecture)", "",
         ]
         for finding in evaluate(facts) {
-            let label: String
-            switch finding.severity {
-            case .ok: label = "OK"
-            case .info: label = "Thông tin"
-            case .warning: label = "Cảnh báo"
-            case .error: label = "Lỗi"
-            }
-            lines.append("[\(label)] \(finding.title)")
+            lines.append("[\(finding.severity.label)] \(finding.title)")
             if !finding.detail.isEmpty { lines.append("    \(finding.detail)") }
         }
         return lines.joined(separator: "\n")
@@ -206,12 +208,19 @@ enum Diagnostics {
             home: FileManager.default.homeDirectoryForCurrentUser,
             copies: copies(of: app),
             registered: !sources.isEmpty,
-            enabled: sources.contains { flag($0, kTISPropertyInputSourceIsEnabled) },
+            enabled: isEnabled(sources),
             selected: sources.contains { flag($0, kTISPropertyInputSourceIsSelected) },
             secureInput: secureInput(),
             otherInputApps: otherInputApps(),
             signatureValid: signatureValid(app),
             quarantined: getxattr(app.path, "com.apple.quarantine", nil, 0, 0, 0) >= 0)
+    }
+
+    /// Whether the user can select IBKey. Main thread only.
+    static var isEnabled: Bool { isEnabled(inputSources()) }
+
+    private static func isEnabled(_ sources: [TISInputSource]) -> Bool {
+        sources.contains { flag($0, kTISPropertyInputSourceIsEnabled) }
     }
 
     private static func inputSources() -> [TISInputSource] {
@@ -314,7 +323,7 @@ enum Diagnostics {
         }
         // macOS may report success and still leave this to the user.
         sources.forEach { TISEnableInputSource($0) }
-        if sources.contains(where: { flag($0, kTISPropertyInputSourceIsEnabled) }) {
+        if isEnabled(sources) {
             return (0, "IBKey đã được bật. Chọn IBKey trong menu bàn phím để gõ.")
         }
         return (

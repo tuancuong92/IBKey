@@ -5,4 +5,6 @@ destination=${2:?missing install destination}
 pkill -U "$(id -u)" -x IBKey || true
 # The files are in place: a failed registration must not fail the installation.
 "$destination/IBKey.app/Contents/MacOS/IBKey" --register || true
+# If IBKey still has to be enabled, it opens a window that says how.
+open "$destination/IBKey.app" || true
 exit 0

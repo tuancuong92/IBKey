@@ -77,6 +77,7 @@ extension InputController: SettingsActions {
     func useSimpleTelex(_ sender: Any?) { Settings.shared.simpleTelex = true }
     func toggleModernStyle(_ sender: Any?) { Settings.shared.modernStyle.toggle() }
     func toggleCheckSyllable(_ sender: Any?) { Settings.shared.checkSyllable.toggle() }
+    func openSettings(_ sender: Any?) { SettingsWindow.shared.show() }
 }
 
 private struct ClientTarget: TextTarget {

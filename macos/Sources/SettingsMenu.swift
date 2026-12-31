@@ -11,6 +11,7 @@ import AppKit
     func useSimpleTelex(_ sender: Any?)
     func toggleModernStyle(_ sender: Any?)
     func toggleCheckSyllable(_ sender: Any?)
+    func openSettings(_ sender: Any?)
 }
 
 /// The menu shared by the input menu and the status item.
@@ -39,5 +40,7 @@ func settingsMenu(target: SettingsActions) -> NSMenu {
     add(
         "Kiểm tra âm tiết", #selector(SettingsActions.toggleCheckSyllable),
         settings.checkSyllable)
+    menu.addItem(.separator())
+    add("Cài đặt…", #selector(SettingsActions.openSettings), false)
     return menu
 }

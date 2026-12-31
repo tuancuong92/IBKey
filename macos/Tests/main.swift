@@ -237,5 +237,58 @@ do {  // Without underline the marked text keeps its other attributes
     check(k.settings.underline, false)
 }
 
+func spin(until done: () -> Bool) {
+    let limit = Date(timeIntervalSinceNow: 2)
+    while !done(), Date() < limit { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01)) }
+}
+
+do {  // The application list follows changes made elsewhere
+    let k = Keyboard()
+    k.settings.setMode(false, for: "z.gone")
+    let list = AppList(settings: k.settings) {
+        $0 == "a.editor" ? URL(fileURLWithPath: "/nowhere/Editor.app") : nil
+    }
+    check(list.apps.map(\.name), ["z.gone"])
+    check(list.apps.map(\.vietnamese), [false])
+
+    k.defaults.set(["z.gone": true, "a.editor": false], forKey: Settings.Key.vietnameseByApp)
+    spin { list.apps.count == 2 }
+    check(list.apps.map(\.name), ["Editor", "z.gone"])
+    check(list.apps.map(\.vietnamese), [false, true])
+
+    list.set(true, for: list.apps[0])
+    check(k.settings.appModes, ["z.gone": true, "a.editor": true])
+    list.remove(list.apps[1])
+    check(k.settings.appModes, ["a.editor": true])
+    check(list.apps.map(\.id), ["a.editor"])
+}
+do {  // Diagnostics: problems first, actions report and check again
+    var facts = Diagnostics.Facts(
+        version: "1", system: "13.0", architecture: "arm64",
+        app: URL(fileURLWithPath: "/Users/a/Library/Input Methods/IBKey.app"),
+        home: URL(fileURLWithPath: "/Users/a"), copies: [], registered: true, enabled: true,
+        selected: false, secureInput: nil, otherInputApps: ["OpenKey"], signatureValid: false,
+        quarantined: false)
+    var actions: [Diagnostics.Action] = []
+    let model = DiagnosticsModel(collect: { facts }) {
+        actions.append($0)
+        facts.selected = true
+        return "done"
+    }
+    model.refresh()
+    check(model.findings.prefix(3).map(\.id), ["signature", "otherInputApps", "selected"])
+    check(model.findings.dropFirst(3).map(\.id), [
+        "location", "copies", "registered", "enabled", "secureInput", "quarantine", "permissions",
+    ])
+    check(model.report, Diagnostics.report(facts))
+
+    model.run(.selectIBKey)
+    check(actions, [.selectIBKey])
+    check(model.message, "done")
+    check(model.findings.contains { $0.severity == .info }, false)
+    model.clearMessage()
+    check(model.message, nil)
+}
+
 print(failures == 0 ? "ok" : "\(failures) failures")
 exit(failures == 0 ? 0 : 1)

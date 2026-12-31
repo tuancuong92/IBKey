@@ -75,4 +75,5 @@ extension StatusItem: SettingsActions {
     func useSimpleTelex(_ sender: Any?) { settings.simpleTelex = true }
     func toggleModernStyle(_ sender: Any?) { settings.modernStyle.toggle() }
     func toggleCheckSyllable(_ sender: Any?) { settings.checkSyllable.toggle() }
+    func openSettings(_ sender: Any?) { SettingsWindow.shared.show() }
 }

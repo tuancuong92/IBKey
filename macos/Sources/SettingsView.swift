@@ -1,0 +1,261 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+import SwiftUI
+
+struct SettingsView: View {
+    let settings: Settings
+    @ObservedObject var navigation: SettingsNavigation
+    let apps: AppList
+    let diagnostics: DiagnosticsModel
+
+    var body: some View {
+        TabView(selection: $navigation.tab) {
+            TypingTab()
+                .tabItem { Text("Gõ") }.tag(SettingsTab.typing)
+            ModeTab(list: apps)
+                .tabItem { Text("VI/EN") }.tag(SettingsTab.mode)
+            DiagnosticsTab(model: diagnostics)
+                .tabItem { Text("Kiểm tra") }.tag(SettingsTab.diagnostics)
+            AboutTab()
+                .tabItem { Text("Giới thiệu") }.tag(SettingsTab.about)
+        }
+        .padding(.top, 12)
+        .frame(width: 520, height: 540)
+        .defaultAppStorage(settings.defaults)
+    }
+}
+
+// The values here are never used: `Settings` registers the real defaults.
+
+private struct TypingTab: View {
+    @AppStorage(Settings.Key.simpleTelex) private var simpleTelex = false
+    @AppStorage(Settings.Key.modernStyle) private var modernStyle = false
+    @AppStorage(Settings.Key.freeMarking) private var freeMarking = true
+    @AppStorage(Settings.Key.checkSyllable) private var checkSyllable = true
+    @AppStorage(Settings.Key.underline) private var underline = true
+
+    var body: some View {
+        Form {
+            Section {
+                Picker(selection: $simpleTelex) {
+                    Text("Telex").tag(false)
+                    Text("Simple Telex").tag(true)
+                } label: {
+                    Text("Kiểu gõ")
+                    Text(
+                        simpleTelex
+                            ? "w chỉ thêm dấu móc hoặc dấu trăng; [ ] { } là ký tự thường."
+                            : "w đứng riêng thành ư; [ và ] thành ơ và ư.")
+                }
+                .pickerStyle(.radioGroup)
+            }
+            Section("Bỏ dấu") {
+                Picker("Vị trí dấu thanh", selection: $modernStyle) {
+                    Text("òa, úy").tag(false)
+                    Text("oà, uý").tag(true)
+                }
+                .pickerStyle(.segmented)
+                Toggle(isOn: $freeMarking) {
+                    Text("Bỏ dấu tự do")
+                    Text("Gõ được dấu mũ, dấu móc và đ sau các chữ khác, ví dụ dad → đa.")
+                }
+                Toggle(isOn: $checkSyllable) {
+                    Text("Kiểm tra âm tiết")
+                    Text("Không bỏ dấu vào từ không thể là tiếng Việt.")
+                }
+            }
+            Section("Hiển thị") {
+                Toggle(isOn: $underline) {
+                    Text("Gạch chân từ đang gõ")
+                    Text("Một số ứng dụng vẫn tự vẽ gạch chân.")
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct ModeTab: View {
+    @ObservedObject var list: AppList
+    @AppStorage(Settings.Key.toggleShortcut) private var shortcut = ToggleShortcut.controlShift
+    @AppStorage(Settings.Key.rememberPerApp) private var rememberPerApp = true
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Phím tắt chuyển VI/EN", selection: $shortcut) {
+                    Text("⌃⇧ (Control + Shift)").tag(ToggleShortcut.controlShift)
+                    Text("⌥Z (Option + Z)").tag(ToggleShortcut.optionZ)
+                    Text("Không dùng").tag(ToggleShortcut.none)
+                }
+                .pickerStyle(.radioGroup)
+            } footer: {
+                note(
+                    "Phím tắt chỉ hoạt động khi đang chọn IBKey và con trỏ ở trong ô nhập chữ. "
+                        + "Nếu chọn ⌥Z, các ứng dụng không còn nhận được phím này (ví dụ bật tắt "
+                        + "word wrap trong VS Code).")
+            }
+            Section {
+                Toggle("Nhớ chế độ theo từng ứng dụng", isOn: $rememberPerApp)
+            }
+            Section {
+                if list.apps.isEmpty {
+                    VStack(spacing: 4) {
+                        Text("Chưa có ứng dụng nào")
+                        note("Ứng dụng hiện ở đây sau khi bạn chuyển VI/EN trong đó.")
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .accessibilityElement(children: .combine)
+                } else {
+                    ForEach(list.apps) { row($0) }
+                }
+            } header: {
+                Text("Chế độ của từng ứng dụng")
+                // Above the list, which may be too long to see its end.
+                if !rememberPerApp {
+                    note("Đang tắt nhớ chế độ theo từng ứng dụng nên danh sách không có tác dụng.")
+                }
+            } footer: {
+                if rememberPerApp {
+                    note("Ứng dụng không có trong danh sách bắt đầu bằng VI.")
+                }
+            }
+            .disabled(!rememberPerApp)
+        }
+        .formStyle(.grouped)
+    }
+
+    private func row(_ app: AppList.App) -> some View {
+        HStack {
+            Image(nsImage: icon(app.url))
+                .resizable()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Text(app.name).lineLimit(1).truncationMode(.middle).help(app.id)
+            Spacer()
+            Picker(
+                "Chế độ của \(app.name)",
+                selection: Binding(get: { app.vietnamese }, set: { list.set($0, for: app) })
+            ) {
+                Text("VI").tag(true)
+                Text("EN").tag(false)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            Button {
+                list.remove(app)
+            } label: {
+                Image(systemName: "minus.circle")
+            }
+            .buttonStyle(.borderless)
+            .help("Xóa khỏi danh sách")
+            .accessibilityLabel("Xóa \(app.name) khỏi danh sách")
+        }
+    }
+
+    private func icon(_ url: URL?) -> NSImage {
+        url.map { NSWorkspace.shared.icon(forFile: $0.path) }
+            ?? NSWorkspace.shared.icon(for: .application)
+    }
+}
+
+private struct DiagnosticsTab: View {
+    @ObservedObject var model: DiagnosticsModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Form {
+                Section { ForEach(model.findings) { row($0) } }
+            }
+            .formStyle(.grouped)
+            Divider()
+            VStack(alignment: .leading, spacing: 8) {
+                if let message = model.message {
+                    // Its line breaks are meant for the terminal.
+                    Text(message.replacingOccurrences(of: "\n", with: " "))
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Button("Kiểm tra lại") {
+                        model.clearMessage()
+                        model.refresh()
+                    }
+                    Spacer()
+                    Button("Sao chép báo cáo") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(model.report, forType: .string)
+                    }
+                }
+            }
+            .padding(12)
+        }
+        .onAppear { model.refresh() }
+        // The user may be back from fixing something in System Settings.
+        .onReceive(
+            NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)
+        ) { _ in model.refresh() }
+    }
+
+    private func row(_ finding: Diagnostics.Finding) -> some View {
+        let (symbol, color) = style(finding.severity)
+        return HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: symbol)
+                .foregroundColor(color)
+                .frame(width: 18)
+                .accessibilityLabel(finding.severity.label)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(finding.title)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !finding.detail.isEmpty {
+                    note(finding.detail).textSelection(.enabled)
+                }
+                if let action = finding.action {
+                    Button(action.title) { model.run(action) }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func style(_ severity: Diagnostics.Severity) -> (String, Color) {
+        switch severity {
+        case .ok: return ("checkmark.circle.fill", .green)
+        case .info: return ("info.circle.fill", .blue)
+        case .warning: return ("exclamationmark.triangle.fill", .orange)
+        case .error: return ("xmark.octagon.fill", .red)
+        }
+    }
+}
+
+private struct AboutTab: View {
+    private let version =
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+    private let page = "https://github.com/tuancuong92/IBKey"
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text("IBKey").font(.largeTitle.bold())
+            Text("Bộ gõ tiếng Việt cho macOS")
+            Text("Phiên bản \(version)").foregroundColor(.secondary)
+            Text("Phần mềm tự do theo giấy phép GPL-2.0-or-later.\nDựa trên UniKey của Pham Kim Long.")
+                .multilineTextAlignment(.center)
+                .padding(.top, 8)
+            Link(page, destination: URL(string: page)!)
+        }
+        .textSelection(.enabled)
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+private func note(_ text: String) -> some View {
+    Text(text)
+        .font(.callout)
+        .foregroundColor(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+}
