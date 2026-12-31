@@ -2,7 +2,7 @@
 
 import AppKit
 
-/// Shows briefly which mode Ctrl+Shift switched to.
+/// Shows briefly which mode the shortcut switched to.
 final class ModeIndicator {
     static let shared = ModeIndicator()
 
