@@ -221,58 +221,6 @@ do {  // IBKey's own windows don't become the current application
     settings.activate(app: nil)
     check(settings.currentApp, nil)
 }
-do {  // Hiding the underline keeps the other attributes
-    let k = Keyboard()
-    check(k.settings.underline, true)
-    let style: [NSAttributedString.Key: Any] = [
-        .underlineStyle: 2, .underlineColor: NSColor.red, .markedClauseSegment: 0,
-    ]
-    func attributes(_ underline: Underline) -> [NSAttributedString.Key: Any] {
-        markedText("a", style: style, underline: underline).attributes(at: 0, effectiveRange: nil)
-    }
-    func keys(_ underline: Underline) -> [String] { attributes(underline).keys.map(\.rawValue).sorted() }
-    let all = style.keys.map(\.rawValue).sorted()
-    check(keys(.shown), all)
-    check(attributes(.shown)[.underlineStyle] as? Int, 2)
-    check(keys(.omitted), [NSAttributedString.Key.markedClauseSegment.rawValue])
-    check(keys(.faint), all)
-    check(attributes(.faint)[.underlineStyle] as? Int, 1)
-    // Chromium reads the colour as 8-bit device RGB: nearly, but not fully, transparent.
-    let color = (attributes(.faint)[.underlineColor] as? NSColor)?.usingColorSpace(.deviceRGB)
-    check(color.map { Int($0.alphaComponent * 255) }, 1)
-    // Also without a style from InputMethodKit
-    check(
-        markedText("a", style: nil, underline: .faint).attributes(at: 0, effectiveRange: nil).count,
-        2)
-    k.settings.underline = false
-    check(k.settings.underline, false)
-}
-
-do {  // Chromium is told apart by what is in the application bundle
-    let files = FileManager.default
-    let temp = files.temporaryDirectory.appendingPathComponent("ibkey-\(UUID().uuidString)")
-    defer { try? files.removeItem(at: temp) }
-    func app(_ paths: [String], info: [String: String] = [:]) -> Bool {
-        let app = temp.appendingPathComponent("\(UUID().uuidString).app")
-        for path in ["Contents/Info.plist"] + paths.map({ "Contents/Frameworks/\($0)" }) {
-            let file = app.appendingPathComponent(path)
-            try! files.createDirectory(
-                at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            _ = files.createFile(atPath: file.path, contents: nil)
-        }
-        try! (info as NSDictionary).write(to: app.appendingPathComponent("Contents/Info.plist"))
-        return isChromium(app)
-    }
-    check(app(["Electron Framework.framework/x"]), true)
-    check(app(["Chromium Embedded Framework.framework/x"]), true)
-    let browser = "Some Browser Framework.framework/Resources/"
-    check(app([browser + "resources.pak", browser + "icudtl.dat"]), true)
-    check(app([browser + "resources.pak"]), false)
-    check(app([], info: ["CrAppModeShortcutID": "abc"]), true)
-    check(app([], info: ["CFBundleIdentifier": "a"]), false)
-    check(app(["Mantle.framework/x", "QtWebEngineCore.framework/Resources/icudtl.dat"]), false)
-    check(isChromium(temp.appendingPathComponent("missing.app")), false)
-}
 
 func spin(until done: () -> Bool) {
     let limit = Date(timeIntervalSinceNow: 2)

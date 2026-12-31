@@ -6,7 +6,7 @@ Gatekeeper; cửa sổ SwiftUI chạy trong chính tiến trình IBKey.
 
 | Task | Nội dung | Phụ thuộc | File sở hữu |
 |---|---|---|---|
-| A | Cài đặt, phím tắt, gạch chân | – | `Settings`, `Composer`, `InputController`, `SettingsMenu`, `StatusItem`, `Tests/main.swift` |
+| A | Cài đặt, phím tắt | – | `Settings`, `Composer`, `InputController`, `SettingsMenu`, `StatusItem`, `Tests/main.swift` |
 | B | Universal, `.pkg`, CI | – | `*.sh`, `.github/`, `macos/Installer/` |
 | C | Chẩn đoán, `--check` | – | `Diagnostics.swift`, `main.swift`, `Tests/diagnostics.swift`, dòng danh sách file trong `macos/test.sh` |
 | D | Cửa sổ SwiftUI, menu, README, CLAUDE.md | A, C | `SettingsView`, `SettingsWindow` và phần nối |
@@ -19,11 +19,9 @@ nhập của máy, hay push.
 - `Settings.Key`: hằng chuỗi cho mọi khóa `UserDefaults`; giữ nguyên tên khóa cũ.
 - `freeMarking` (khóa `FreeMarking`, mặc định từ `ibk_default_config()`), đưa vào
   `config` và vào phép so sánh trong `Composer.applySettings`.
-- `underline` (khóa `Underline`, mặc định bật). Khi tắt, `ClientTarget.mark` vẫn gửi
-  `NSAttributedString` nhưng bỏ hẳn `.underlineStyle` và `.underlineColor`. Riêng ứng
-  dụng dùng Chromium (nhận ra qua bundle, `Chromium.swift`) tự gạch chân khi thiếu
-  thuộc tính hoặc khi màu trong suốt hoàn toàn, nên nhận `.underlineStyle = 1` với màu
-  gần trong suốt. Không gửi màu này cho ứng dụng khác: WebKit sẽ vẽ nó thành màu đen.
+- Không có tùy chọn tắt gạch chân: InputMethodKit chỉ chuyển kiểu gạch sang ứng dụng, bỏ
+  màu, và khi thiếu thuộc tính thì ứng dụng nhận gạch dày. Muốn hết gạch chân phải chèn
+  chữ trực tiếp rồi thay lại, dễ hỏng chữ trong terminal.
 - `enum ToggleShortcut: String, CaseIterable { controlShift, optionZ, none }`,
   `Settings.toggleShortcut` (khóa `ToggleShortcut`, mặc định `controlShift`, giá trị lạ
   cũng là `controlShift`). Có `symbol`: `⌃⇧`, `⌥Z`, nil. Menu hiện đúng ký hiệu.
@@ -81,4 +79,4 @@ nhập của máy, hay push.
 ## Nghiệm thu
 
 `./test.sh`, `macos/build.sh`, `macos/package.sh`. Thử tay: Ventura, máy Intel, macOS
-27; gạch chân ở Safari, Chrome, Firefox, Terminal; cài `.pkg` tải từ mạng.
+27; cài `.pkg` tải từ mạng.

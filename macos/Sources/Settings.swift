@@ -28,7 +28,6 @@ final class Settings {
         static let modernStyle = "ModernStyle"
         static let freeMarking = "FreeMarking"
         static let checkSyllable = "CheckSyllable"
-        static let underline = "Underline"
         static let toggleShortcut = "ToggleShortcut"
     }
 
@@ -47,7 +46,6 @@ final class Settings {
             Key.modernStyle: config.modern_style,
             Key.freeMarking: config.free_marking,
             Key.checkSyllable: config.check_syllable,
-            Key.underline: true,
             Key.toggleShortcut: ToggleShortcut.controlShift.rawValue,
         ])
     }
@@ -117,11 +115,6 @@ final class Settings {
         set { defaults.set(newValue, forKey: Key.checkSyllable) }
     }
 
-    /// Whether the unfinished word is underlined.
-    var underline: Bool {
-        get { defaults.bool(forKey: Key.underline) }
-        set { defaults.set(newValue, forKey: Key.underline) }
-    }
     var toggleShortcut: ToggleShortcut {
         get {
             defaults.string(forKey: Key.toggleShortcut).flatMap(ToggleShortcut.init)

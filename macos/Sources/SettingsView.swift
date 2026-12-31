@@ -32,7 +32,6 @@ private struct TypingTab: View {
     @AppStorage(Settings.Key.modernStyle) private var modernStyle = false
     @AppStorage(Settings.Key.freeMarking) private var freeMarking = true
     @AppStorage(Settings.Key.checkSyllable) private var checkSyllable = true
-    @AppStorage(Settings.Key.underline) private var underline = true
 
     var body: some View {
         Form {
@@ -62,12 +61,6 @@ private struct TypingTab: View {
                 Toggle(isOn: $checkSyllable) {
                     Text("Kiểm tra âm tiết")
                     Text("Không bỏ dấu vào từ không thể là tiếng Việt.")
-                }
-            }
-            Section("Hiển thị") {
-                Toggle(isOn: $underline) {
-                    Text("Gạch chân từ đang gõ")
-                    Text("Một số ứng dụng vẫn tự vẽ gạch chân.")
                 }
             }
         }

@@ -35,7 +35,7 @@ Chọn **Cài đặt…** trong một trong hai menu trên, hoặc mở lại `I
 
 | Tab | Nội dung |
 |---|---|
-| Gõ | Kiểu gõ, vị trí dấu, bỏ dấu tự do, kiểm tra âm tiết, gạch chân từ đang gõ (một số ứng dụng vẫn tự vẽ gạch chân) |
+| Gõ | Kiểu gõ, vị trí dấu, bỏ dấu tự do, kiểm tra âm tiết |
 | VI/EN | Phím tắt, nhớ chế độ theo ứng dụng và danh sách các ứng dụng đã nhớ |
 | Kiểm tra | Tìm nguyên nhân khi không gõ được và nút sửa |
 | Giới thiệu | Phiên bản, giấy phép |

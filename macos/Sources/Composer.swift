@@ -11,36 +11,6 @@ protocol TextTarget {
     func mark(_ text: String)
 }
 
-/// How the unfinished word is underlined.
-enum Underline {
-    /// As the input method style says.
-    case shown
-    /// Without the attributes, for clients that then draw no underline.
-    case omitted
-    /// One too transparent to see, for Chromium.
-    case faint
-}
-
-/// The unfinished word as the client gets it.
-func markedText(
-    _ text: String, style: [NSAttributedString.Key: Any]?, underline: Underline
-) -> NSAttributedString {
-    var attributes = style ?? [:]
-    switch underline {
-    case .shown: break
-    case .omitted:
-        attributes[.underlineStyle] = nil
-        attributes[.underlineColor] = nil
-    case .faint:
-        // Chromium adds its own underline if there is none, or if the colour is fully
-        // transparent. WebKit would draw this one black, so it is for Chromium only.
-        // The alpha is a bit over 1/255, to still be 1 in 8 bits.
-        attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
-        attributes[.underlineColor] = NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.005)
-    }
-    return NSAttributedString(string: text, attributes: attributes)
-}
-
 /// Turns the key events of one text field into edits.
 final class Composer {
     private let session: OpaquePointer
